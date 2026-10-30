@@ -1,5 +1,7 @@
 const queueList = document.querySelector('#queue-list');
 const queueCount = document.querySelector('#queue-count');
+const giftList = document.querySelector('#gift-list');
+const giftCount = document.querySelector('#gift-count');
 const toast = document.querySelector('#toast');
 let toastTimer;
 
@@ -43,6 +45,20 @@ function renderQueue(items) {
   }).join('');
 }
 
+function renderGifts(items) {
+  giftCount.textContent = String(items.length).padStart(2, '0');
+  if (!items.length) {
+    giftList.innerHTML = '<li class="empty-state">Aguardando presentes<span>Os presentes detectados aparecerão aqui.</span></li>';
+    return;
+  }
+
+  giftList.innerHTML = items.map((gift) => {
+    const time = new Date(gift.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const sender = gift.source === 'Teste do painel' ? 'Teste pelo painel' : `@${gift.sender}`;
+    return `<li class="gift-item"><span class="gift-icon" aria-hidden="true">✦</span><span class="gift-details"><strong>${escapeHtml(gift.giftName)} ×${gift.count}</strong><span>${escapeHtml(sender)} · ID ${escapeHtml(gift.giftId)}</span></span><time>${time}</time></li>`;
+  }).join('');
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -51,8 +67,13 @@ function escapeHtml(value) {
 
 async function refresh() {
   try {
-    const [queueData, status] = await Promise.all([request('/api/queue'), request('/api/status')]);
+    const [queueData, giftData, status] = await Promise.all([
+      request('/api/queue'),
+      request('/api/gifts'),
+      request('/api/status')
+    ]);
     renderQueue(queueData.items);
+    renderGifts(giftData.items);
     const liveDot = document.querySelector('#live-dot');
     const liveStatus = document.querySelector('#live-status');
     const connectionLabel = document.querySelector('#connection-label');
@@ -125,6 +146,27 @@ document.querySelector('#test-form').addEventListener('submit', async (event) =>
     });
     document.querySelector('#roblox-name').value = '';
     showToast(`${result.item.displayName} entrou na fila.`);
+    await refresh();
+  } catch (error) {
+    showToast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.querySelector('#gift-test-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const button = document.querySelector('#gift-test-button');
+  button.disabled = true;
+  try {
+    const result = await request('/api/test-gift', {
+      method: 'POST',
+      body: JSON.stringify({
+        giftId: document.querySelector('#gift-test-id').value,
+        count: document.querySelector('#gift-test-count').value
+      })
+    });
+    showToast(`${result.item.giftName} ×${result.item.count} enviado para teste.`);
     await refresh();
   } catch (error) {
     showToast(error.message, true);

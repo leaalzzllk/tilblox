@@ -8,19 +8,29 @@ export interface TikTokChatMessage {
   };
 }
 
+export interface TikTokGiftMessage extends TikTokChatMessage {
+  giftId?: number | string;
+  giftDetails?: {
+    giftName?: string;
+    giftType?: number;
+  };
+  repeatCount?: number;
+  repeatEnd?: boolean | number;
+}
+
 export function getTikTokCommentText(message: TikTokChatMessage): string {
   return message.content ?? message.comment ?? "";
 }
 
 interface LiveConnection {
-  on(event: string, listener: (message: TikTokChatMessage) => void): void;
+  on(event: string, listener: (message: TikTokChatMessage | TikTokGiftMessage) => void): void;
   connect(): Promise<unknown>;
   disconnect?: () => Promise<void> | void;
 }
 
 interface TikTokConnectorModule {
   TikTokLiveConnection: new (uniqueId: string, options: { processInitialData?: boolean }) => LiveConnection;
-  WebcastEvent?: { CHAT?: string };
+  WebcastEvent?: { CHAT?: string; GIFT?: string };
   ControlEvent?: { CONNECTED?: string; DISCONNECTED?: string; ERROR?: string };
 }
 
@@ -42,7 +52,8 @@ export class TikTokLiveAdapter {
       const dynamicImport = new Function("name", "return import(name)") as
         (name: string) => Promise<TikTokConnectorModule>;
       return dynamicImport("tiktok-live-connector");
-    }
+    },
+    private readonly onGift: (message: TikTokGiftMessage) => Promise<void> = async () => {}
   ) {}
 
   get status(): { connected: boolean; connecting: boolean; creator: string | null; error: string | null } {
@@ -75,13 +86,17 @@ export class TikTokLiveAdapter {
 
       const connection = new connector.TikTokLiveConnection(uniqueId, { processInitialData: false });
       const chatEvent = connector.WebcastEvent?.CHAT ?? "chat";
+      const giftEvent = connector.WebcastEvent?.GIFT ?? "gift";
       const connectedEvent = connector.ControlEvent?.CONNECTED ?? "connected";
       const disconnectedEvent = connector.ControlEvent?.DISCONNECTED ?? "disconnected";
       const errorEvent = connector.ControlEvent?.ERROR ?? "error";
 
       this.connection = connection;
       connection.on(chatEvent, (message) => {
-        void this.onComment(message).catch(this.onError);
+        void this.onComment(message as TikTokChatMessage).catch(this.onError);
+      });
+      connection.on(giftEvent, (message) => {
+        void this.onGift(message as TikTokGiftMessage).catch(this.onError);
       });
       connection.on(connectedEvent, () => {
         if (this.connection !== connection) return;

@@ -2,13 +2,25 @@ import "dotenv/config";
 import express, { type Request, type Response, type NextFunction } from "express";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RequestQueue, parseRobloxUsername } from "./queue.js";
-import { getTikTokCommentText, TikTokLiveAdapter, type TikTokChatMessage } from "./tiktok.js";
+import {
+  GiftActionQueue,
+  RequestQueue,
+  parseRobloxUsername,
+  type GiftActionRequest
+} from "./queue.js";
+import {
+  getTikTokCommentText,
+  TikTokLiveAdapter,
+  type TikTokChatMessage,
+  type TikTokGiftMessage
+} from "./tiktok.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
 const bridgeToken = process.env.ROBLOX_BRIDGE_TOKEN;
 const queue = new RequestQueue();
+const giftQueue = new GiftActionQueue();
+const recentGifts: GiftActionRequest[] = [];
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const requestCounts = new Map<string, { count: number; startedAt: number }>();
 
@@ -57,7 +69,35 @@ async function handleTikTokComment(message: TikTokChatMessage): Promise<void> {
   }
 }
 
-const tiktok = new TikTokLiveAdapter(handleTikTokComment);
+async function handleTikTokGift(message: TikTokGiftMessage): Promise<void> {
+  if (message.giftDetails?.giftType === 1 && !message.repeatEnd) return;
+
+  const giftId = String(message.giftId ?? "").trim();
+  const giftName = String(message.giftDetails?.giftName ?? "").trim();
+  const count = Number(message.repeatCount ?? 1);
+  if (!giftId || !Number.isSafeInteger(count) || count < 1) {
+    console.warn("Presente TikTok ignorado: ID ou quantidade inválida.");
+    return;
+  }
+
+  const sender = message.user?.uniqueId ?? message.user?.displayId ?? message.user?.nickname ?? "TikTok";
+  try {
+    const gift = giftQueue.enqueue({
+      giftId,
+      giftName: giftName || giftId,
+      sender,
+      source: "TikTok",
+      count
+    });
+    recentGifts.unshift(gift);
+    recentGifts.length = Math.min(recentGifts.length, 20);
+    console.info(`Presente na fila: ${giftName || "Presente"} (ID ${giftId}) x${count} (@${sender})`);
+  } catch (error) {
+    console.warn(`Presente ignorado de @${sender}: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+const tiktok = new TikTokLiveAdapter(handleTikTokComment, console.error, undefined, handleTikTokGift);
 
 app.get("/api/status", (_request, response) => {
   response.json({ ...tiktok.status, bridgeConfigured: Boolean(bridgeToken) });
@@ -67,6 +107,10 @@ app.get("/api/queue", (_request, response) => {
   response.json({ items: queue.snapshot() });
 });
 
+app.get("/api/gifts", (_request, response) => {
+  response.json({ items: recentGifts });
+});
+
 app.post("/api/test", limitTestRequests, async (request, response) => {
   const username = String(request.body?.username ?? "").trim();
   try {
@@ -74,6 +118,37 @@ app.post("/api/test", limitTestRequests, async (request, response) => {
     response.status(201).json({ item });
   } catch (error) {
     response.status(400).json({ error: error instanceof Error ? error.message : "Não foi possível criar o pedido." });
+  }
+});
+
+app.post("/api/test-gift", limitTestRequests, (request, response) => {
+  const giftId = String(request.body?.giftId ?? "").trim();
+  const giftName = String(request.body?.giftName ?? "").trim();
+  const count = Number(request.body?.count ?? 1);
+  if (!/^\d{1,20}$/.test(giftId)) {
+    response.status(400).json({ error: "Informe o ID numérico do presente configurado no Roblox." });
+    return;
+  }
+  if (!Number.isSafeInteger(count) || count < 1 || count > 1000) {
+    response.status(400).json({ error: "A quantidade deve ser um número inteiro entre 1 e 1000." });
+    return;
+  }
+
+  try {
+    const item = giftQueue.enqueue({
+      giftId,
+      giftName: giftName || `Presente de teste`,
+      sender: "Painel",
+      source: "Teste do painel",
+      count
+    });
+    recentGifts.unshift(item);
+    recentGifts.length = Math.min(recentGifts.length, 20);
+    response.status(201).json({ item });
+  } catch (error) {
+    response.status(400).json({
+      error: error instanceof Error ? error.message : "Não foi possível testar o presente."
+    });
   }
 });
 
@@ -104,6 +179,10 @@ app.post("/api/tiktok/disconnect", async (_request, response) => {
 
 app.get("/api/roblox/next", requireRobloxToken, (_request, response) => {
   response.json({ item: queue.claimNext() });
+});
+
+app.get("/api/roblox/gifts/next", requireRobloxToken, (_request, response) => {
+  response.json({ item: giftQueue.claimNext() });
 });
 
 app.post("/api/roblox/complete", requireRobloxToken, (request, response) => {

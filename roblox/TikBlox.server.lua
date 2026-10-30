@@ -40,6 +40,12 @@ local POR_FILEIRA = 5        -- quantos dançarinos por fileira (depois abre out
 local MAX_DANCARINOS = 20   -- máximo no palco (o mais antigo sai quando chega um novo)
 local AURA_MAX = 10        -- aura final aleatória de 0 a 10 (pode ter decimal, ex: 7,3)
 
+-- Configure os presentes pelo ID exibido nos logs do servidor TikBlox.
+-- Cada unidade adiciona "aura" ao dançarino mais recente; presentes não listados são ignorados.
+local PRESENTES = {
+	-- ["ID_DO_PRESENTE"] = { action = "aura", amount = 1 },
+}
+
 local arena = workspace:FindFirstChild("ArenaEleicao")
 local BASE = Vector3.new(0, 3.5, 0) -- centro da primeira fileira
 local dancarinos = {}  -- { model, requestId } em ordem de entrada
@@ -147,6 +153,7 @@ local function criarDancarino(nome, userId, slot)
 	model.Name = "Dancarino_" .. nome
 	model:SetAttribute("Nick", nome)
 	model:SetAttribute("Aura", 0)
+	model:SetAttribute("AuraBonus", 0)
 	model:SetAttribute("Slot", slot)
 	model.Parent = arena or workspace
 
@@ -337,6 +344,38 @@ local function etiquetaAura(m)
 	return bb and bb:FindFirstChild("TextoAura")
 end
 
+local function executarPresente(presente)
+	local acao = PRESENTES[tostring(presente.giftId or "")]
+	if not acao then return end
+	if acao.action ~= "aura" or type(acao.amount) ~= "number" or acao.amount <= 0 then
+		warn("TikBlox: configuração inválida para o presente " .. tostring(presente.giftId))
+		return
+	end
+
+	local alvo = dancarinos[#dancarinos]
+	local model = alvo and alvo.model
+	if not model or not model.Parent then
+		anunciar("PRESENTE RECEBIDO, MAS NÃO HÁ DANÇARINO NO PALCO!")
+		return
+	end
+
+	local quantidade = acao.amount * math.max(1, tonumber(presente.count) or 1)
+	local auraFinal = model:GetAttribute("AuraFinal")
+	if type(auraFinal) == "number" then
+		auraFinal = math.min(AURA_MAX, auraFinal + quantidade)
+		model:SetAttribute("Aura", auraFinal)
+		model:SetAttribute("AuraFinal", auraFinal)
+		local tl = etiquetaAura(model)
+		if tl then tl.Text = "⚡ " .. formatarAura(auraFinal) .. " AURA" end
+	else
+		local bonus = (tonumber(model:GetAttribute("AuraBonus")) or 0) + quantidade
+		model:SetAttribute("AuraBonus", bonus)
+	end
+
+	anunciar("PRESENTE: " .. tostring(presente.giftName or presente.giftId) .. " x"
+		.. tostring(presente.count or 1) .. " — +" .. tostring(quantidade) .. " AURA!")
+end
+
 task.spawn(function()
 	while true do
 		local atual = nil
@@ -360,7 +399,8 @@ task.spawn(function()
 				task.wait(0.12)
 			end
 			task.wait(1) -- no 5º segundo sai a aura final
-			local auraFinal = math.random() * AURA_MAX
+			local bonus = tonumber(atual:GetAttribute("AuraBonus")) or 0
+			local auraFinal = math.min(AURA_MAX, math.random() * AURA_MAX + bonus)
 			atual:SetAttribute("Aura", auraFinal)
 			atual:SetAttribute("AuraFinal", auraFinal)
 			if tl and tl.Parent then
@@ -371,6 +411,27 @@ task.spawn(function()
 		else
 			task.wait(0.5)
 		end
+	end
+end)
+
+-- ===================== PRESENTES DA LIVE =====================
+
+task.spawn(function()
+	while true do
+		if BRIDGE_URL ~= "https://YOUR_PUBLIC_SERVER/api/roblox" then
+			local ok, resposta = pcall(function()
+				return sendRequest("/gifts/next", "GET")
+			end)
+			if ok and resposta.Success then
+				local okJson, payload = pcall(function() return HttpService:JSONDecode(resposta.Body) end)
+				if okJson and type(payload) == "table" and payload.item then
+					executarPresente(payload.item)
+				end
+			elseif ok and resposta and resposta.Success == false then
+				warn("TikBlox: não foi possível buscar presentes (HTTP " .. tostring(resposta.StatusCode) .. ")")
+			end
+		end
+		task.wait(POLL_INTERVAL_SECONDS)
 	end
 end)
 

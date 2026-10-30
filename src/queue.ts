@@ -11,6 +11,16 @@ export interface DanceRequest extends RobloxProfile {
   status: "queued" | "playing";
 }
 
+export interface GiftActionRequest {
+  id: string;
+  giftId: string;
+  giftName: string;
+  sender: string;
+  source: "TikTok" | "Teste do painel";
+  count: number;
+  createdAt: string;
+}
+
 export type ProfileResolver = (username: string) => Promise<RobloxProfile | null>;
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
@@ -98,5 +108,29 @@ export class RequestQueue {
     return [...this.entries.values()].sort((left, right) =>
       left.createdAt.localeCompare(right.createdAt)
     );
+  }
+}
+
+export class GiftActionQueue {
+  private readonly pending: GiftActionRequest[] = [];
+
+  constructor(private readonly maxPending = 100) {}
+
+  enqueue(gift: Omit<GiftActionRequest, "id" | "createdAt">): GiftActionRequest {
+    if (this.pending.length >= this.maxPending) {
+      throw new Error("A fila de presentes está cheia.");
+    }
+
+    const request: GiftActionRequest = {
+      ...gift,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString()
+    };
+    this.pending.push(request);
+    return request;
+  }
+
+  claimNext(): GiftActionRequest | null {
+    return this.pending.shift() ?? null;
   }
 }

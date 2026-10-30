@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseRobloxUsername, RequestQueue } from "./queue.js";
+import { GiftActionQueue, parseRobloxUsername, RequestQueue } from "./queue.js";
 
 const profile = { userId: 123, name: "Example_User", displayName: "Example" };
 
@@ -27,4 +27,32 @@ test("bloqueia pedidos repetidos e usernames inválidos", async () => {
   await queue.enqueue("Example_User", "Teste");
   await assert.rejects(queue.enqueue("Example_User", "Teste"), /recentemente/);
   await assert.rejects(queue.enqueue("x!", "Teste"), /válido/);
+});
+
+test("enfileira presentes e entrega cada ação uma única vez", () => {
+  const queue = new GiftActionQueue();
+  const item = queue.enqueue({
+    giftId: "5655",
+    giftName: "Rosa",
+    sender: "viewer123",
+    source: "TikTok",
+    count: 3
+  });
+
+  assert.equal(queue.claimNext()?.id, item.id);
+  assert.equal(queue.claimNext(), null);
+});
+
+test("limita a fila de ações de presentes", () => {
+  const queue = new GiftActionQueue(1);
+  const gift = {
+    giftId: "5655",
+    giftName: "Rosa",
+    sender: "viewer123",
+    source: "TikTok" as const,
+    count: 1
+  };
+  queue.enqueue(gift);
+
+  assert.throws(() => queue.enqueue(gift), /fila de presentes está cheia/);
 });

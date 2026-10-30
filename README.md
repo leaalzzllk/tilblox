@@ -10,6 +10,7 @@ MVP que conecta comentários de um TikTok Live a NPCs de jogadores Roblox dança
 - Fila temporária, limite de 100 pedidos pendentes e intervalo de 30 segundos por jogador.
 - Modo de teste no painel, sem precisar abrir uma live.
 - Endpoint autenticado para o servidor Roblox buscar o próximo pedido e confirmar que o processou.
+- Eventos de presentes do TikTok encaminhados para ações configuráveis no servidor Roblox.
 - Script Roblox de servidor que cria um NPC com o avatar solicitado, toca a animação e o remove após 30 segundos.
 
 ## Publicar grátis no Render
@@ -53,6 +54,19 @@ O backend usa a biblioteca comunitária `tiktok-live-connector`, que não é uma
 6. Publique o jogo e mantenha o backend acessível. O script busca pedidos a cada 3 segundos.
 
 O token fica no código do servidor Roblox e nunca deve ser colocado em um LocalScript ou enviado ao cliente. Para produção, hospede o backend em um serviço com HTTPS e configure limites de acesso e logs. A fila atual fica em memória, então reiniciar o backend apaga os pedidos.
+
+## Configurar ações de presentes
+
+O adaptador encaminha presentes recebidos na live para o servidor Roblox. Em `roblox/TikBlox.server.lua`, configure a tabela `PRESENTES` com o ID de cada presente e a ação desejada. A ação disponível é `aura`: cada unidade do presente soma `amount` à aura do dançarino mais recente, limitada a 10. Presentes que não estiverem na tabela são ignorados. O conector informa nome e tipo em `giftDetails`; sequências de presentes são processadas quando terminam.
+
+```lua
+local PRESENTES = {
+    ["5655"] = { action = "aura", amount = 1 },
+    ["6789"] = { action = "aura", amount = 3 },
+}
+```
+
+Os IDs e nomes dos presentes são registrados no log do backend quando recebidos. Reinicie o servidor Roblox após editar a configuração. O painel também tem **Testar presente**: informe o ID cadastrado na tabela `PRESENTES` e a quantidade para enviar um evento de teste pela mesma fila da live. Com o servidor Roblox conectado, o efeito deve aparecer no jogo. Esse teste não precisa de uma live TikTok ativa.
 
 ## Verificação
 

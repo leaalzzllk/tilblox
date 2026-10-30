@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseRobloxUsername } from "./queue.js";
-import { getTikTokCommentText, TikTokLiveAdapter, type TikTokChatMessage } from "./tiktok.js";
+import {
+  getTikTokCommentText,
+  TikTokLiveAdapter,
+  type TikTokChatMessage,
+  type TikTokGiftMessage
+} from "./tiktok.js";
 
 test("lê o texto de chat entregue pelo conector TikTok", () => {
   const message: TikTokChatMessage = {
@@ -100,5 +105,46 @@ test("ignora uma conexão antiga quando uma tentativa mais recente já começou"
     connecting: false,
     creator: "segundo",
     error: null
+  });
+});
+
+test("encaminha eventos de presentes recebidos pelo conector", async () => {
+  let giftListener: ((message: TikTokChatMessage | TikTokGiftMessage) => void) | undefined;
+  let receivedGift: TikTokGiftMessage | undefined;
+  const adapter = new TikTokLiveAdapter(
+    async () => {},
+    () => {},
+    async () => ({
+      WebcastEvent: { GIFT: "gift-event" },
+      TikTokLiveConnection: class {
+        on(event: string, listener: (message: TikTokChatMessage | TikTokGiftMessage) => void): void {
+          if (event === "gift-event") giftListener = listener;
+        }
+        connect(): Promise<unknown> {
+          return Promise.resolve();
+        }
+      }
+    }),
+    async (message) => {
+      receivedGift = message;
+    }
+  );
+
+  await adapter.connect("criador");
+  giftListener?.({
+    content: "",
+    giftId: 5655,
+    giftDetails: { giftName: "Rosa", giftType: 1 },
+    repeatCount: 2,
+    repeatEnd: true
+  });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(receivedGift, {
+    content: "",
+    giftId: 5655,
+    giftDetails: { giftName: "Rosa", giftType: 1 },
+    repeatCount: 2,
+    repeatEnd: true
   });
 });

@@ -35,6 +35,28 @@
           <div class="input-action"><input id="roblox-name" name="username" placeholder="SeuNomeRoblox" minlength="3" maxlength="20" required /><button class="button button-coral" type="submit">Enviar <span aria-hidden="true">＋</span></button></div>
           <p class="helper" id="test-help">Simule um comentário sem iniciar uma live.</p>
         </form>
+
+        <form class="control-panel gift-test-panel" id="gift-test-form">
+          <div class="panel-heading"><span class="step-number step-coral">03</span><h2>Testar presente</h2><span class="test-stamp">SANDBOX</span></div>
+          <label for="gift-test-id">ID do presente configurado no Roblox</label>
+          <div class="input-action">
+            <input id="gift-test-id" name="giftId" inputmode="numeric" pattern="[0-9]+" maxlength="20" placeholder="Ex.: 5655" required />
+            <span class="gift-count-prefix">x</span>
+            <input class="gift-count-input" id="gift-test-count" name="count" type="number" min="1" max="1000" value="1" aria-label="Quantidade de presentes" required />
+            <button class="button button-coral" id="gift-test-button" type="submit">Testar <span aria-hidden="true">✦</span></button>
+          </div>
+          <p class="helper">Simula o presente na mesma fila usada pela live e pelo Roblox.</p>
+        </form>
+      </section>
+
+      <section class="gifts-section" aria-labelledby="gifts-title">
+        <div class="queue-header">
+          <div><p class="eyebrow">TIKTOK LIVE</p><h2 id="gifts-title">Presentes recebidos <span id="gift-count">00</span></h2></div>
+          <div class="gift-hint">Envie um presente durante a live para testar.</div>
+        </div>
+        <ol class="gift-list" id="gift-list" aria-live="polite">
+          <li class="empty-state">Aguardando presentes<span>Os presentes detectados aparecerão aqui.</span></li>
+        </ol>
       </section>
 
       <section class="queue-section">
