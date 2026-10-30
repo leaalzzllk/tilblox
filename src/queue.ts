@@ -11,7 +11,14 @@ export interface DanceRequest extends RobloxProfile {
   status: "queued" | "playing";
 }
 
-export interface GiftActionRequest {
+export interface GiftConfiguration {
+  giftId: string;
+  giftName: string;
+  action: "aura";
+  amount: number;
+}
+
+export interface GiftEventRecord {
   id: string;
   giftId: string;
   giftName: string;
@@ -19,6 +26,12 @@ export interface GiftActionRequest {
   source: "TikTok" | "Teste do painel";
   count: number;
   createdAt: string;
+  configured: boolean;
+}
+
+export interface GiftActionRequest extends GiftEventRecord {
+  action: GiftConfiguration["action"];
+  amount: number;
 }
 
 export type ProfileResolver = (username: string) => Promise<RobloxProfile | null>;
@@ -116,7 +129,7 @@ export class GiftActionQueue {
 
   constructor(private readonly maxPending = 100) {}
 
-  enqueue(gift: Omit<GiftActionRequest, "id" | "createdAt">): GiftActionRequest {
+  enqueue(gift: Omit<GiftActionRequest, "id" | "createdAt" | "configured">): GiftActionRequest {
     if (this.pending.length >= this.maxPending) {
       throw new Error("A fila de presentes está cheia.");
     }
@@ -124,7 +137,8 @@ export class GiftActionQueue {
     const request: GiftActionRequest = {
       ...gift,
       id: crypto.randomUUID(),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      configured: true
     };
     this.pending.push(request);
     return request;
@@ -132,5 +146,46 @@ export class GiftActionQueue {
 
   claimNext(): GiftActionRequest | null {
     return this.pending.shift() ?? null;
+  }
+}
+
+export class GiftConfigurationRegistry {
+  private readonly configurations = new Map<string, GiftConfiguration>();
+
+  save(input: { giftId: string; giftName: string; amount: number }): GiftConfiguration {
+    const giftId = input.giftId.trim();
+    const giftName = input.giftName.trim();
+    if (!/^[1-9]\d{0,19}$/.test(giftId)) {
+      throw new Error("O ID do presente deve ser um número positivo.");
+    }
+    if (giftName.length < 1 || giftName.length > 50) {
+      throw new Error("O nome do presente deve ter entre 1 e 50 caracteres.");
+    }
+    if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > 10) {
+      throw new Error("A aura por presente deve ser maior que 0 e no máximo 10.");
+    }
+
+    const configuration: GiftConfiguration = {
+      giftId,
+      giftName,
+      action: "aura",
+      amount: input.amount
+    };
+    this.configurations.set(giftId, configuration);
+    return configuration;
+  }
+
+  get(giftId: string): GiftConfiguration | null {
+    return this.configurations.get(giftId) ?? null;
+  }
+
+  remove(giftId: string): boolean {
+    return this.configurations.delete(giftId);
+  }
+
+  list(): GiftConfiguration[] {
+    return [...this.configurations.values()].sort((left, right) =>
+      left.giftName.localeCompare(right.giftName)
+    );
   }
 }

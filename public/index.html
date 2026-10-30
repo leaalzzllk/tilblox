@@ -45,8 +45,25 @@
             <input class="gift-count-input" id="gift-test-count" name="count" type="number" min="1" max="1000" value="1" aria-label="Quantidade de presentes" required />
             <button class="button button-coral" id="gift-test-button" type="submit">Testar <span aria-hidden="true">✦</span></button>
           </div>
-          <p class="helper">Simula o presente na mesma fila usada pela live e pelo Roblox.</p>
+          <p class="helper">Use o ID cadastrado acima. O teste segue a mesma fila da live para o Roblox.</p>
         </form>
+      </section>
+
+      <section class="gift-config-section" aria-labelledby="gift-config-title">
+        <div class="queue-header">
+          <div><p class="eyebrow">AUTOMAÇÕES</p><h2 id="gift-config-title">Configurar presentes</h2></div>
+          <div class="gift-hint">Cadastre o ID do presente e quantos pontos de aura ele adiciona.</div>
+        </div>
+        <form class="gift-config-form" id="gift-config-form">
+          <label for="gift-config-id">ID do presente<input id="gift-config-id" name="giftId" inputmode="numeric" pattern="[0-9]+" maxlength="20" placeholder="Ex.: 5655" required /></label>
+          <label for="gift-config-name">Nome para exibição<input id="gift-config-name" name="giftName" maxlength="50" placeholder="Ex.: Rosa" required /></label>
+          <label for="gift-config-amount">Aura por unidade<input id="gift-config-amount" name="amount" type="number" min="0.1" max="10" step="0.1" value="1" required /></label>
+          <button class="button button-dark" id="gift-config-save" type="submit">Salvar presente <span aria-hidden="true">＋</span></button>
+          <button class="text-button hidden" id="gift-config-cancel" type="button">Cancelar edição</button>
+        </form>
+        <ul class="gift-config-list" id="gift-config-list" aria-live="polite">
+          <li class="empty-state">Nenhum presente configurado<span>Cadastre um presente para ativar a ação no Roblox.</span></li>
+        </ul>
       </section>
 
       <section class="gifts-section" aria-labelledby="gifts-title">

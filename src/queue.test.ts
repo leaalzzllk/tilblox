@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GiftActionQueue, parseRobloxUsername, RequestQueue } from "./queue.js";
+import {
+  GiftActionQueue,
+  GiftConfigurationRegistry,
+  parseRobloxUsername,
+  RequestQueue
+} from "./queue.js";
 
 const profile = { userId: 123, name: "Example_User", displayName: "Example" };
 
@@ -36,7 +41,9 @@ test("enfileira presentes e entrega cada ação uma única vez", () => {
     giftName: "Rosa",
     sender: "viewer123",
     source: "TikTok",
-    count: 3
+    count: 3,
+    action: "aura",
+    amount: 1
   });
 
   assert.equal(queue.claimNext()?.id, item.id);
@@ -50,9 +57,30 @@ test("limita a fila de ações de presentes", () => {
     giftName: "Rosa",
     sender: "viewer123",
     source: "TikTok" as const,
-    count: 1
+    count: 1,
+    action: "aura" as const,
+    amount: 1
   };
   queue.enqueue(gift);
 
   assert.throws(() => queue.enqueue(gift), /fila de presentes está cheia/);
+});
+
+test("salva, atualiza, lista e remove configurações de presentes", () => {
+  const registry = new GiftConfigurationRegistry();
+  const config = registry.save({ giftId: "5655", giftName: "Rosa", amount: 1.5 });
+
+  assert.deepEqual(config, { giftId: "5655", giftName: "Rosa", action: "aura", amount: 1.5 });
+  assert.equal(registry.get("5655")?.amount, 1.5);
+  assert.deepEqual(registry.list(), [config]);
+  assert.equal(registry.remove("5655"), true);
+  assert.deepEqual(registry.list(), []);
+});
+
+test("rejeita configurações de presente inválidas", () => {
+  const registry = new GiftConfigurationRegistry();
+
+  assert.throws(() => registry.save({ giftId: "rose", giftName: "Rosa", amount: 1 }), /ID do presente/);
+  assert.throws(() => registry.save({ giftId: "123", giftName: "", amount: 1 }), /nome do presente/);
+  assert.throws(() => registry.save({ giftId: "123", giftName: "Rosa", amount: 11 }), /no máximo 10/);
 });

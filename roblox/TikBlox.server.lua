@@ -40,12 +40,6 @@ local POR_FILEIRA = 5        -- quantos dançarinos por fileira (depois abre out
 local MAX_DANCARINOS = 20   -- máximo no palco (o mais antigo sai quando chega um novo)
 local AURA_MAX = 10        -- aura final aleatória de 0 a 10 (pode ter decimal, ex: 7,3)
 
--- Configure os presentes pelo ID exibido nos logs do servidor TikBlox.
--- Cada unidade adiciona "aura" ao dançarino mais recente; presentes não listados são ignorados.
-local PRESENTES = {
-	-- ["ID_DO_PRESENTE"] = { action = "aura", amount = 1 },
-}
-
 local arena = workspace:FindFirstChild("ArenaEleicao")
 local BASE = Vector3.new(0, 3.5, 0) -- centro da primeira fileira
 local dancarinos = {}  -- { model, requestId } em ordem de entrada
@@ -345,10 +339,9 @@ local function etiquetaAura(m)
 end
 
 local function executarPresente(presente)
-	local acao = PRESENTES[tostring(presente.giftId or "")]
-	if not acao then return end
+	local acao = presente
 	if acao.action ~= "aura" or type(acao.amount) ~= "number" or acao.amount <= 0 then
-		warn("TikBlox: configuração inválida para o presente " .. tostring(presente.giftId))
+		warn("TikBlox: ação inválida recebida para o presente " .. tostring(presente.giftId))
 		return
 	end
 

@@ -4,9 +4,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   GiftActionQueue,
+  GiftConfigurationRegistry,
   RequestQueue,
   parseRobloxUsername,
-  type GiftActionRequest
+  type GiftEventRecord
 } from "./queue.js";
 import {
   getTikTokCommentText,
@@ -20,7 +21,8 @@ const port = Number(process.env.PORT ?? 3000);
 const bridgeToken = process.env.ROBLOX_BRIDGE_TOKEN;
 const queue = new RequestQueue();
 const giftQueue = new GiftActionQueue();
-const recentGifts: GiftActionRequest[] = [];
+const giftConfigurations = new GiftConfigurationRegistry();
+const recentGifts: GiftEventRecord[] = [];
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const requestCounts = new Map<string, { count: number; startedAt: number }>();
 
@@ -81,16 +83,34 @@ async function handleTikTokGift(message: TikTokGiftMessage): Promise<void> {
   }
 
   const sender = message.user?.uniqueId ?? message.user?.displayId ?? message.user?.nickname ?? "TikTok";
+  const configuration = giftConfigurations.get(giftId);
+  const receivedGift: GiftEventRecord = {
+    id: crypto.randomUUID(),
+    giftId,
+    giftName: giftName || configuration?.giftName || `Presente ${giftId}`,
+    sender,
+    source: "TikTok",
+    count,
+    createdAt: new Date().toISOString(),
+    configured: Boolean(configuration)
+  };
+  recentGifts.unshift(receivedGift);
+  recentGifts.length = Math.min(recentGifts.length, 20);
+  if (!configuration) {
+    console.info(`Presente detectado sem ação configurada: ${receivedGift.giftName} (ID ${giftId}) x${count} (@${sender})`);
+    return;
+  }
+
   try {
     const gift = giftQueue.enqueue({
       giftId,
-      giftName: giftName || giftId,
+      giftName: giftName || configuration.giftName,
       sender,
       source: "TikTok",
-      count
+      count,
+      action: configuration.action,
+      amount: configuration.amount
     });
-    recentGifts.unshift(gift);
-    recentGifts.length = Math.min(recentGifts.length, 20);
     console.info(`Presente na fila: ${giftName || "Presente"} (ID ${giftId}) x${count} (@${sender})`);
   } catch (error) {
     console.warn(`Presente ignorado de @${sender}: ${error instanceof Error ? error.message : error}`);
@@ -111,6 +131,33 @@ app.get("/api/gifts", (_request, response) => {
   response.json({ items: recentGifts });
 });
 
+app.get("/api/gift-config", (_request, response) => {
+  response.json({ items: giftConfigurations.list() });
+});
+
+app.post("/api/gift-config", limitTestRequests, (request, response) => {
+  try {
+    const giftId = String(request.body?.giftId ?? "");
+    const giftName = String(request.body?.giftName ?? "");
+    const amount = Number(request.body?.amount);
+    const item = giftConfigurations.save({ giftId, giftName, amount });
+    response.status(201).json({ item });
+  } catch (error) {
+    response.status(400).json({
+      error: error instanceof Error ? error.message : "Não foi possível salvar o presente."
+    });
+  }
+});
+
+app.delete("/api/gift-config/:giftId", limitTestRequests, (request, response) => {
+  const giftId = String(request.params.giftId);
+  if (!giftConfigurations.remove(giftId)) {
+    response.status(404).json({ error: "Configuração de presente não encontrada." });
+    return;
+  }
+  response.json({ deleted: true });
+});
+
 app.post("/api/test", limitTestRequests, async (request, response) => {
   const username = String(request.body?.username ?? "").trim();
   try {
@@ -123,10 +170,10 @@ app.post("/api/test", limitTestRequests, async (request, response) => {
 
 app.post("/api/test-gift", limitTestRequests, (request, response) => {
   const giftId = String(request.body?.giftId ?? "").trim();
-  const giftName = String(request.body?.giftName ?? "").trim();
   const count = Number(request.body?.count ?? 1);
-  if (!/^\d{1,20}$/.test(giftId)) {
-    response.status(400).json({ error: "Informe o ID numérico do presente configurado no Roblox." });
+  const configuration = giftConfigurations.get(giftId);
+  if (!configuration) {
+    response.status(400).json({ error: "Configure esse presente antes de testá-lo." });
     return;
   }
   if (!Number.isSafeInteger(count) || count < 1 || count > 1000) {
@@ -137,10 +184,12 @@ app.post("/api/test-gift", limitTestRequests, (request, response) => {
   try {
     const item = giftQueue.enqueue({
       giftId,
-      giftName: giftName || `Presente de teste`,
+      giftName: configuration.giftName,
       sender: "Painel",
       source: "Teste do painel",
-      count
+      count,
+      action: configuration.action,
+      amount: configuration.amount
     });
     recentGifts.unshift(item);
     recentGifts.length = Math.min(recentGifts.length, 20);

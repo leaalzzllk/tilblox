@@ -57,16 +57,9 @@ O token fica no código do servidor Roblox e nunca deve ser colocado em um Local
 
 ## Configurar ações de presentes
 
-O adaptador encaminha presentes recebidos na live para o servidor Roblox. Em `roblox/TikBlox.server.lua`, configure a tabela `PRESENTES` com o ID de cada presente e a ação desejada. A ação disponível é `aura`: cada unidade do presente soma `amount` à aura do dançarino mais recente, limitada a 10. Presentes que não estiverem na tabela são ignorados. O conector informa nome e tipo em `giftDetails`; sequências de presentes são processadas quando terminam.
+O painel tem a seção **Configurar presentes**: informe o ID e o nome do presente, escolha quantos pontos de aura cada unidade adiciona e salve. Presentes recebidos na live só acionam o Roblox quando seu ID está cadastrado. A ação disponível é `aura`, aplicada ao dançarino mais recente e limitada a 10. Presentes sem configuração continuam aparecendo na lista de recebidos, mas não executam ação. O conector informa nome e tipo em `giftDetails`; sequências são processadas ao terminar.
 
-```lua
-local PRESENTES = {
-    ["5655"] = { action = "aura", amount = 1 },
-    ["6789"] = { action = "aura", amount = 3 },
-}
-```
-
-Os IDs e nomes dos presentes são registrados no log do backend quando recebidos. Reinicie o servidor Roblox após editar a configuração. O painel também tem **Testar presente**: informe o ID cadastrado na tabela `PRESENTES` e a quantidade para enviar um evento de teste pela mesma fila da live. Com o servidor Roblox conectado, o efeito deve aparecer no jogo. Esse teste não precisa de uma live TikTok ativa.
+O painel também tem **Testar presente**: use o ID cadastrado e escolha a quantidade. O teste envia a ação configurada pela mesma fila da live, sem precisar conectar ao TikTok. Configurações ficam na memória do backend e são apagadas quando ele reinicia; cadastre novamente após reiniciar o serviço. O servidor Roblox deve estar conectado à ponte para executar a ação no jogo.
 
 ## Verificação
 
