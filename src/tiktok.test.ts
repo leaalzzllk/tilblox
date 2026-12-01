@@ -40,6 +40,22 @@ test("extrai nome, usuário e foto do remetente TikTok", () => {
   });
 });
 
+test("extrai a foto dos campos alternativos usados pelo conector", () => {
+  assert.deepEqual(getTikTokSender({
+    user: {
+      displayId: "viewer456",
+      nickname: "Outro Visitante",
+      userDetails: {
+        profilePictureUrls: ["https://example.com/legacy-avatar.webp"]
+      }
+    }
+  }), {
+    uniqueId: "viewer456",
+    nickname: "Outro Visitante",
+    profilePictureUrl: "https://example.com/legacy-avatar.webp"
+  });
+});
+
 test("limpa o estado quando o conector não pode ser carregado", async () => {
   const adapter = new TikTokLiveAdapter(
     async () => {},

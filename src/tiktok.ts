@@ -9,6 +9,10 @@ export interface TikTokChatMessage {
     profilePicture?: {
       urlList?: string[];
     };
+    profilePictureUrls?: string[];
+    userDetails?: {
+      profilePictureUrls?: string[];
+    };
     avatarThumb?: {
       urlList?: string[];
     };
@@ -38,6 +42,8 @@ export function getTikTokSender(message: TikTokChatMessage): {
   const nickname = message.user?.nickname ?? uniqueId;
   const profilePictureUrl =
     message.user?.profilePictureUrl ??
+    message.user?.profilePictureUrls?.[0] ??
+    message.user?.userDetails?.profilePictureUrls?.[0] ??
     message.user?.profilePicture?.urlList?.[0] ??
     message.user?.avatarThumb?.urlList?.[0] ??
     "";

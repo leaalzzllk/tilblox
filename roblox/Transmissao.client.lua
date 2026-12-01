@@ -112,11 +112,9 @@ local function atualizar()
 		nick.Text = "@" .. ativo:GetAttribute("Nick")
 	end
 	local tikTokFoto = ativo:GetAttribute("TikTokProfilePictureUrl")
-	if type(tikTokFoto)=="string" and tikTokFoto:match("^https://") then
-		foto.Image = tikTokFoto
-	else
-		foto.Image = "rbxthumb://type=AvatarHeadShot&id=" .. ativo:GetAttribute("UserId") .. "&w=150&h=150"
-	end
+	-- URLs externas do CDN do TikTok não são exibidas diretamente pelo Roblox.
+	-- Mantemos o cabeçalho reconhecido pelo cartão e usamos o avatar Roblox aprovado.
+	foto.Image = "rbxthumb://type=AvatarHeadShot&id=" .. ativo:GetAttribute("UserId") .. "&w=150&h=150"
 	local function pontos()
 		aura.Text = string.format("%.1f AURA",ativo:GetAttribute("Aura") or 0):gsub("%.",",")
 	end

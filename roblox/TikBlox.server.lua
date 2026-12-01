@@ -196,6 +196,10 @@ local function apresentar(pedido)
 	model:SetAttribute("TikTokUniqueId",pedido.tiktokUniqueId or "")
 	model:SetAttribute("TikTokNickname",pedido.tiktokNickname or "")
 	model:SetAttribute("TikTokProfilePictureUrl",pedido.tiktokProfilePictureUrl or "")
+	local tiktokFallback = pedido.tiktok or pedido.tiktokUsername or pedido.tiktokHandle or pedido.handle or pedido.sender or pedido.from
+	if type(tiktokFallback) == "string" and tiktokFallback ~= "" and not pedido.tiktokUniqueId then
+		model:SetAttribute("TikTokUniqueId",tiktokFallback:gsub("^@",""))
+	end
 	model:SetAttribute("UserId",id)
 	model:SetAttribute("Aura",math.random(0,100)/10)
 	model:SetAttribute("Pedido",pedido.id)
