@@ -44,7 +44,11 @@ function renderQueue(items) {
     const initial = escapeHtml(item.name.slice(0, 1).toUpperCase());
     const status = item.status === 'playing' ? 'NO JOGO' : 'NA FILA';
     const playingClass = item.status === 'playing' ? ' playing' : '';
-    return `<li class="queue-item"><div class="player-name"><span class="avatar-mark">${initial}</span><span class="player-label">${escapeHtml(item.displayName)}<span class="player-handle">@${escapeHtml(item.name)}</span></span></div><span class="source-label">${escapeHtml(item.source)}</span><span class="status-pill${playingClass}">${status}</span></li>`;
+    const tiktokIdentity = item.tiktokUniqueId
+      ? `${item.tiktokNickname ? `${escapeHtml(item.tiktokNickname)} · ` : ''}@${escapeHtml(item.tiktokUniqueId)}`
+      : '';
+    const sourceLabel = tiktokIdentity ? `${escapeHtml(item.source)} · ${tiktokIdentity}` : escapeHtml(item.source);
+    return `<li class="queue-item"><div class="player-name"><span class="avatar-mark">${initial}</span><span class="player-label">${escapeHtml(item.displayName)}<span class="player-handle">@${escapeHtml(item.name)}</span></span></div><span class="source-label">${sourceLabel}</span><span class="status-pill${playingClass}">${status}</span></li>`;
   }).join('');
 }
 

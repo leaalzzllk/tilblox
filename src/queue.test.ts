@@ -18,9 +18,16 @@ test("aceita apenas nome Roblox simples ou comando join", () => {
 
 test("enfileira, entrega uma vez e conclui o pedido", async () => {
   const queue = new RequestQueue(async () => profile, 30_000);
-  const item = await queue.enqueue("Example_User", "Teste");
+  const item = await queue.enqueue("Example_User", "TikTok @viewer123", {
+    uniqueId: "viewer123",
+    nickname: "Visitante",
+    profilePictureUrl: "https://example.com/avatar.webp"
+  });
 
   assert.equal(queue.snapshot()[0]?.id, item.id);
+  assert.equal(queue.snapshot()[0]?.tiktokNickname, "Visitante");
+  assert.equal(queue.snapshot()[0]?.tiktokUniqueId, "viewer123");
+  assert.equal(queue.snapshot()[0]?.tiktokProfilePictureUrl, "https://example.com/avatar.webp");
   assert.equal(queue.claimNext()?.id, item.id);
   assert.equal(queue.claimNext(), null);
   assert.equal(queue.complete(item.id), true);

@@ -3,6 +3,7 @@ import test from "node:test";
 import { parseRobloxUsername } from "./queue.js";
 import {
   getTikTokCommentText,
+  getTikTokSender,
   TikTokLiveAdapter,
   type TikTokChatMessage,
   type TikTokGiftMessage
@@ -21,6 +22,22 @@ test("lê o texto de chat entregue pelo conector TikTok", () => {
 
 test("continua aceitando o campo comment de versões anteriores do conector", () => {
   assert.equal(getTikTokCommentText({ comment: "Example_User" }), "Example_User");
+});
+
+test("extrai nome, usuário e foto do remetente TikTok", () => {
+  assert.deepEqual(getTikTokSender({
+    user: {
+      uniqueId: "viewer123",
+      nickname: "Visitante",
+      profilePicture: {
+        urlList: ["https://example.com/avatar.webp"]
+      }
+    }
+  }), {
+    uniqueId: "viewer123",
+    nickname: "Visitante",
+    profilePictureUrl: "https://example.com/avatar.webp"
+  });
 });
 
 test("limpa o estado quando o conector não pode ser carregado", async () => {

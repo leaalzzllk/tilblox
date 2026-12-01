@@ -9,6 +9,9 @@ export interface DanceRequest extends RobloxProfile {
   source: string;
   createdAt: string;
   status: "queued" | "playing";
+  tiktokUniqueId?: string;
+  tiktokNickname?: string;
+  tiktokProfilePictureUrl?: string;
 }
 
 export interface GiftConfiguration {
@@ -74,7 +77,15 @@ export class RequestQueue {
     private readonly maxPending = 100
   ) {}
 
-  async enqueue(username: string, source: string): Promise<DanceRequest> {
+  async enqueue(
+    username: string,
+    source: string,
+    tiktok?: {
+      uniqueId?: string;
+      nickname?: string;
+      profilePictureUrl?: string;
+    }
+  ): Promise<DanceRequest> {
     if (!USERNAME_PATTERN.test(username)) {
       throw new Error("Use um nome de usuário Roblox válido, com 3 a 20 letras, números ou _.");
     }
@@ -95,7 +106,10 @@ export class RequestQueue {
       id: crypto.randomUUID(),
       source,
       createdAt: new Date().toISOString(),
-      status: "queued"
+      status: "queued",
+      ...(tiktok?.uniqueId ? { tiktokUniqueId: tiktok.uniqueId } : {}),
+      ...(tiktok?.nickname ? { tiktokNickname: tiktok.nickname } : {}),
+      ...(tiktok?.profilePictureUrl ? { tiktokProfilePictureUrl: tiktok.profilePictureUrl } : {})
     };
     this.entries.set(request.id, request);
     this.pendingIds.push(request.id);

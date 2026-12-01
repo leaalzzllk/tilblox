@@ -5,6 +5,13 @@ export interface TikTokChatMessage {
     uniqueId?: string;
     nickname?: string;
     displayId?: string;
+    profilePictureUrl?: string;
+    profilePicture?: {
+      urlList?: string[];
+    };
+    avatarThumb?: {
+      urlList?: string[];
+    };
   };
 }
 
@@ -20,6 +27,22 @@ export interface TikTokGiftMessage extends TikTokChatMessage {
 
 export function getTikTokCommentText(message: TikTokChatMessage): string {
   return message.content ?? message.comment ?? "";
+}
+
+export function getTikTokSender(message: TikTokChatMessage): {
+  uniqueId: string;
+  nickname: string;
+  profilePictureUrl: string;
+} {
+  const uniqueId = message.user?.uniqueId ?? message.user?.displayId ?? "";
+  const nickname = message.user?.nickname ?? uniqueId;
+  const profilePictureUrl =
+    message.user?.profilePictureUrl ??
+    message.user?.profilePicture?.urlList?.[0] ??
+    message.user?.avatarThumb?.urlList?.[0] ??
+    "";
+
+  return { uniqueId, nickname, profilePictureUrl };
 }
 
 interface LiveConnection {

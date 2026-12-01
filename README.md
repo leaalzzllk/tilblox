@@ -11,7 +11,7 @@ MVP que conecta comentários de um TikTok Live a NPCs de jogadores Roblox dança
 - Modo de teste no painel, sem precisar abrir uma live.
 - Endpoint autenticado para o servidor Roblox buscar o próximo pedido e confirmar que o processou.
 - Eventos de presentes do TikTok encaminhados para ações configuráveis no servidor Roblox.
-- Script Roblox de servidor que cria um NPC com o avatar solicitado, toca a animação e o remove após 30 segundos.
+- Script Roblox de servidor que cria um NPC com o avatar solicitado, toca a animação e alterna o foco entre os pedidos da fila.
 
 ## Publicar grátis no Render
 
@@ -31,7 +31,7 @@ O plano gratuito pode suspender o serviço após um período sem tráfego, reini
 
 - Node.js 20 ou superior e npm.
 - Uma experiência Roblox publicada/aberta no Roblox Studio.
-- Para usar o Roblox, um servidor acessível pela internet com HTTPS. O Roblox não consegue chamar `localhost` no computador do streamer.
+- Para servidores de jogo publicados, uma ponte pública com HTTPS. No teste local do Studio, a ponte usa o endereço de loopback do computador.
 - Acesso ao chat da live pelo conector TikTok usado pelo MVP.
 
 ## Iniciar o painel e a ponte
@@ -44,16 +44,13 @@ O plano gratuito pode suspender o serviço após um período sem tráfego, reini
 
 O backend usa a biblioteca comunitária `tiktok-live-connector`, que não é uma integração oficial do TikTok. Ela pode parar de funcionar quando o TikTok mudar o protocolo, pode exigir uma live pública com chat habilitado e não é adequada para credenciais ou operações críticas. O TikBlox não pede senha nem cookie do TikTok. Se você tiver acesso a uma API oficial de LIVE Chat, substitua somente o adaptador em `src/tiktok.ts`.
 
-## Ligar ao Roblox
+## Palco no Studio e sincronização pelo VS Code
 
-1. No Roblox Studio, abra **Game Settings > Security** e habilite **Allow HTTP Requests**.
-2. Adicione `roblox/TikBlox.server.lua` como um `Script` em `ServerScriptService`. Não use `LocalScript`.
-3. Defina `BRIDGE_URL` para a URL HTTPS pública do backend, terminando em `/api/roblox`.
-4. Cole no script o mesmo segredo usado em `ROBLOX_BRIDGE_TOKEN`.
-5. Ajuste `SPAWN_CFRAME`, `NPC_LIFETIME_SECONDS` e `DANCE_ANIMATION_ID` no script.
-6. Publique o jogo e mantenha o backend acessível. O script busca pedidos a cada 3 segundos.
+No VS Code, abra esta pasta e execute **Terminal → Executar Tarefa → TikBlox: sincronizar com o Studio** com o lugar vinculado aberto em modo de edição. A tarefa envia os três arquivos de `roblox/` ao Studio. Execute-a novamente depois de editar os scripts. O comando equivalente é `node tools/sync-studio.mjs`. Para vincular outro lugar, deixe somente o destino aberto e acrescente `--vincular`.
 
-O token fica no código do servidor Roblox e nunca deve ser colocado em um LocalScript ou enviado ao cliente. Para produção, hospede o backend em um serviço com HTTPS e configure limites de acesso e logs. A fila atual fica em memória, então reiniciar o backend apaga os pedidos.
+O servidor monta o palco noturno e exibe um avatar por vez. O cliente enquadra o dançarino e mostra o nome de exibição, @usuário, foto e aura. O próximo pedido entra após pelo menos 10 segundos. Enquanto aguarda, o último avatar continua dançando. Para o primeiro ensaio sem pedidos, o palco usa o avatar de quem entrar no jogo.
+
+Para testar no computador, use Node 22 ou superior, execute `npm run build` e `npm start`, abra o endereço mostrado no terminal e pressione **Play** no Studio. Com HTTP habilitado, **Testar pedido** passa pela mesma fila usada pela live. O sincronizador usa a porta e o segredo do `.env` para configurar o Script de servidor local. Ao publicar o jogo, configure a URL HTTPS e o segredo do serviço hospedado no Script de servidor.
 
 ## Configurar ações de presentes
 

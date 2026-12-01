@@ -11,6 +11,7 @@ import {
 } from "./queue.js";
 import {
   getTikTokCommentText,
+  getTikTokSender,
   TikTokLiveAdapter,
   type TikTokChatMessage,
   type TikTokGiftMessage
@@ -62,9 +63,14 @@ async function handleTikTokComment(message: TikTokChatMessage): Promise<void> {
   const username = parseRobloxUsername(getTikTokCommentText(message));
   if (!username) return;
 
-  const sender = message.user?.uniqueId ?? message.user?.displayId ?? message.user?.nickname ?? "TikTok";
+  const senderData = getTikTokSender(message);
+  const sender = senderData.uniqueId || senderData.nickname || "TikTok";
   try {
-    const request = await queue.enqueue(username, `TikTok @${sender}`);
+    const request = await queue.enqueue(username, `TikTok @${sender}`, {
+      uniqueId: senderData.uniqueId,
+      nickname: senderData.nickname,
+      profilePictureUrl: senderData.profilePictureUrl
+    });
     console.info(`Pedido na fila: ${request.name} (@${sender})`);
   } catch (error) {
     console.info(`Pedido ignorado de @${sender}: ${error instanceof Error ? error.message : error}`);
@@ -247,7 +253,7 @@ app.get("*", (_request, response) => {
   response.sendFile(resolve(projectRoot, "public", "index.html"));
 });
 
-app.listen(port, "0.0.0.0", () => {
+app.listen(port, process.env.TIKBLOX_HOST || "0.0.0.0", () => {
   console.info(`TikBlox disponível em http://localhost:${port}`);
   if (!bridgeToken) console.warn("A ponte Roblox está desativada até ROBLOX_BRIDGE_TOKEN ser configurado.");
 });
