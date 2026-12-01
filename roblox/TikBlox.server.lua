@@ -4,7 +4,12 @@ local BRIDGE_URL = "https://tikblox-bridge.onrender.com/api/roblox"
 local BRIDGE_TOKEN = "YOUR_ROBLOX_BRIDGE_TOKEN" -- o MESMO segredo do .env do seu servidor
 local POLL_INTERVAL_SECONDS = 3
 
-if game:GetService("RunService"):IsStudio() and script:GetAttribute("StudioBridgePort") then
+if game:GetService("RunService"):IsStudio() and script:GetAttribute("StudioBridgeToken") then
+	BRIDGE_TOKEN = script:GetAttribute("StudioBridgeToken")
+end
+if game:GetService("RunService"):IsStudio()
+	and script:GetAttribute("StudioBridgeUseLocal") == true
+	and script:GetAttribute("StudioBridgePort") then
 	BRIDGE_URL = "http://127.0.0.1:" .. script:GetAttribute("StudioBridgePort") .. "/api/roblox"
 	BRIDGE_TOKEN = script:GetAttribute("StudioBridgeToken")
 end

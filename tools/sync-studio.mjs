@@ -68,7 +68,7 @@ try {
   const port = Number(process.env.PORT || 3000);
   if (!localToken || !Number.isInteger(port) || port<1 || port>65535) throw new Error("Verifique PORT e ROBLOX_BRIDGE_TOKEN no .env");
   const secretLiteral = '"'+Array.from(Buffer.from(localToken), b=>'\\'+String(b).padStart(3,"0")).join("")+'"';
-  const setup = await run('local s=game.ServerScriptService.TikBlox s:SetAttribute("StudioBridgePort",'+port+') s:SetAttribute("StudioBridgeToken",'+secretLiteral+') return "pronto"');
+  const setup = await run('local s=game.ServerScriptService.TikBlox s:SetAttribute("StudioBridgeUseLocal",true) s:SetAttribute("StudioBridgePort",'+port+') s:SetAttribute("StudioBridgeToken",'+secretLiteral+') return "pronto"');
   if (!setup.includes("pronto")) throw new Error("Falha ao configurar a ponte de teste.");
   await run('game:GetService("ServerScriptService"):SetAttribute("TikBloxProjeto","tikblox-palco") return true');
   console.log("Scripts sincronizados com "+selected[0].name);
